@@ -190,7 +190,9 @@ def _estilo_ejes(ax) -> None:
     ax.tick_params(colors=TEXTO_SUAVE, labelsize=8, length=0)
     ax.grid(axis="y", color=LINEA, linewidth=0.6)
     ax.set_axisbelow(True)
-    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: numero(v)))
+    # con valores pequeños las marcas caen en medios (0,5; 1,5): un decimal solo cuando hace falta
+    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(
+        lambda v, _: numero(v, 0 if float(v).is_integer() else 1)))
 
 
 def _a_svg(fig) -> str:

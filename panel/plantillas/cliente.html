@@ -83,12 +83,12 @@
         <input type="hidden" name="original_destino" value="{{ formulario.original_destino or '' }}">
         <div class="rejilla-form">
         <label><span>Dominio donde está el enlace <span class="obligatorio">*</span></span>
-          <span class="ayuda">Solo el dominio, por ejemplo periodico.com.</span>
-          <input type="text" name="dominio" value="{{ formulario.dominio or '' }}" required placeholder="periodico.com">
+          <span class="ayuda">Solo el dominio, por ejemplo periodico.example.org.</span>
+          <input type="text" name="dominio" value="{{ formulario.dominio or '' }}" required placeholder="periodico.example.org">
         </label>
         <label>Página exacta donde está el enlace
           <span class="ayuda">Opcional. Debe ser de ese dominio.</span>
-          <input type="url" name="url_origen" value="{{ formulario.url_origen or '' }}" placeholder="https://periodico.com/articulo">
+          <input type="url" name="url_origen" value="{{ formulario.url_origen or '' }}" placeholder="https://periodico.example.org/articulo">
         </label>
         <label><span>Página de destino en la web del cliente <span class="obligatorio">*</span></span>
           <span class="ayuda">Debe ser de {{ c.web or 'la web del cliente' }}.</span>
@@ -193,7 +193,7 @@
         </label>
         <label>Web <input type="url" name="web" value="{{ c.web or '' }}" placeholder="https://"></label>
         <label>Propiedad de Search Console
-          <span class="ayuda">Exacta: sc-domain:dominio.com o https://dominio.com/</span>
+          <span class="ayuda">Exacta: sc-domain:example.com o https://www.example.com/</span>
           <input type="text" name="search_console" value="{{ c.search_console or '' }}">
         </label>
         <label>ID de propiedad de GA4

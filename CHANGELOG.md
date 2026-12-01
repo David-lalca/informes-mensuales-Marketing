@@ -2,6 +2,17 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Las versiones siguen [SemVer](https://semver.org/lang/es/) y se marcan con etiquetas de git (`v1.0.0`).
 
+## [1.0.1] - 2026-12-01
+
+### Añadido
+- README en inglés (`README.en.md`), enlazado con el README en español.
+- Capturas del informe y del panel en `docs/capturas/`, con datos inventados, y su generador `ejemplos/generar_capturas.py`.
+
+### Corregido
+- README: el texto `Sin datos en <mes>` se veía como "Sin datos en " en GitHub.
+- Gráficos: con valores pequeños el eje vertical repetía etiquetas (3, 2, 2, 2...); ahora muestra un decimal cuando hace falta.
+- Textos de ejemplo del panel que apuntaban a dominios o nombres reales; ahora usan dominios reservados (`example.com`, `example.org`) y "Tienda Ejemplo".
+
 ## [1.0.0] - 2026-12-01
 
 Primera versión pública.

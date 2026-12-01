@@ -58,7 +58,7 @@ motivo_inactivo: {motivo_inactivo}  # por qué está inactivo, p. ej. sin datos 
 fecha_estado: {fecha_estado}  # fecha del último cambio de "activo" (AAAA-MM-DD), se rellena sola
 web: {web}
 logo: {logo}  # se asigna desde el panel o con: python src/clientes.py logo <id> <archivo>
-search_console: {search_console}  # propiedad exacta, p. ej. sc-domain:dominio.com o https://dominio.com/
+search_console: {search_console}  # propiedad exacta, p. ej. sc-domain:example.com o https://www.example.com/
 ga4_property_id: {ga4_property_id}  # solo el número
 google_ads_customer_id: {google_ads_customer_id}  # vacío si no tiene Google Ads
 meta_ads_account_id: {meta_ads_account_id}  # cuenta publicitaria de Meta (act_...), vacío si no tiene

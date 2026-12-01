@@ -1,10 +1,28 @@
 # Informes mensuales
 
+[English](README.en.md) · **Español**
+
 Genera cada mes un informe en PDF por cliente con datos de **Search Console**, **GA4**, **Google Ads**, **Meta Ads** y **enlaces de pago**, más un resumen breve escrito con **Claude**. Incluye un panel web local para gestionar clientes, acciones del mes y enlaces, y una copia de seguridad diaria cifrada.
 
 Pensado para agencias pequeñas: informes visuales, con gráficos y pocos textos, en un lenguaje que el cliente entiende. Todo se ejecuta en tu equipo; no hay servidor ni base de datos.
 
 Mira [`ejemplos/informe_ejemplo.pdf`](ejemplos/informe_ejemplo.pdf): un informe completo con datos **inventados** y la marca neutra por defecto.
+
+## Capturas
+
+Todas con datos inventados y la marca neutra por defecto (se regeneran con `ejemplos/generar_capturas.py`).
+
+| Informe: portada | Informe: resumen del mes |
+|---|---|
+| ![Portada del informe](docs/capturas/informe_portada.png) | ![Resumen del informe](docs/capturas/informe_resumen.png) |
+| **Informe: búsqueda orgánica** | **Informe: Meta Ads** |
+| ![Sección de Search Console](docs/capturas/informe_busqueda.png) | ![Sección de Meta Ads](docs/capturas/informe_meta.png) |
+
+| Panel: clientes | Panel: ficha del cliente |
+|---|---|
+| ![Lista de clientes con interruptor Activo](docs/capturas/panel_clientes.png) | ![Ficha del cliente](docs/capturas/panel_ficha.png) |
+
+![Enlaces de pago en el panel](docs/capturas/panel_enlaces.png)
 
 ## Qué incluye el informe
 
@@ -16,7 +34,7 @@ Mira [`ejemplos/informe_ejemplo.pdf`](ejemplos/informe_ejemplo.pdf): un informe 
 - **Enlaces de pago**: visitas que trae cada enlace (GA4, medio referral), coste y coste por visita.
 - **Nuestro trabajo**: acciones realizadas y próximos pasos.
 
-Si una fuente falla, el informe se genera igual y esa sección muestra "Datos no disponibles". Si un cliente no tiene datos en el mes, el informe lo indica con "Sin datos en <mes>".
+Si una fuente falla, el informe se genera igual y esa sección muestra "Datos no disponibles". Si un cliente no tiene datos en el mes, el informe lo indica con `Sin datos en <mes>` (por ejemplo, "Sin datos en noviembre").
 
 ## Requisitos
 

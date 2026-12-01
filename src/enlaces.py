@@ -80,7 +80,7 @@ def validar(bruto: dict, web_cliente: str = "") -> dict:
     if not dominio:
         errores.append("Falta el dominio donde está el enlace.")
     elif not _DOMINIO.match(dominio):
-        errores.append(f"El dominio '{bruto.get('dominio')}' no es válido (ejemplo: periodico.com).")
+        errores.append(f"El dominio '{bruto.get('dominio')}' no es válido (ejemplo: periodico.example.org).")
 
     url_origen = str(bruto.get("url_origen") or "").strip()
     if url_origen:
