@@ -1,0 +1,34 @@
+# Secretos (nunca al repositorio)
+.env
+credenciales/
+*.pem
+*.p12
+*.key
+*client_secret*.json
+*service*account*.json
+
+# Configuración local de la agencia y datos de clientes
+config/marca.json
+config/logo.*
+clientes/*
+!clientes/ejemplo.yaml
+!clientes/ejemplo-enlaces.json
+
+# Datos generados
+salida/
+acciones/
+logs/
+.cache/
+
+# Entorno
+.venv/
+__pycache__/
+*.pyc
+ms-playwright/
+
+# Sistema y editores
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}Panel{% endblock %} · {{ marca.producto }}</title>
+{% if fuentes_url %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="{{ fuentes_url }}">
+{% endif %}
+<style>{{ css_marca | safe }}</style>
+<link rel="stylesheet" href="{{ url_for('static', filename=css) }}">
+</head>
+<body data-pendiente="{{ '1' if pendiente else '0' }}">
+
+<header class="barra">
+  <div class="barra__interior">
+    <a class="marca" href="{{ url_for('inicio') }}">{{ marca.nombre_corto }}<span class="marca__etiqueta">{{ marca.producto }}</span></a>
+    <nav class="barra__nav"><a href="{{ url_for('inicio') }}">Clientes</a></nav>
+  </div>
+</header>
+
+<main class="contenedor">
+  {% with mensajes = get_flashed_messages(with_categories=true) %}
+    {% for tipo, texto in mensajes %}
+      <div class="aviso aviso--{{ tipo }}">{{ texto }}</div>
+    {% endfor %}
+  {% endwith %}
+  {% block contenido %}{% endblock %}
+</main>
+
+<script src="{{ url_for('static', filename='panel.js') }}"></script>
+</body>
+</html>

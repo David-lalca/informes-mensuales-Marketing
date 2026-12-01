@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="{{ cliente.idioma or 'es' }}">
+<head>
+<meta charset="utf-8">
+<title>Informe {{ cliente.nombre }} · {{ mes_txt }}</title>
+{% if fuentes_url %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="{{ fuentes_url }}">
+{% endif %}
+<style>{{ css_marca | safe }}</style>
+<style>{{ css | safe }}</style>
+<style>@page {
+  @bottom-left { content: "{{ pie_pagina | replace('"', '') }}"; font: 700 7.5pt "{{ marca.fuentes.etiquetas }}", "Arial Narrow", sans-serif; color: {{ marca.colores.texto_suave }}; }
+  @bottom-right { font: 800 9pt "{{ marca.fuentes.etiquetas }}", "Arial Narrow", sans-serif; color: {{ marca.colores.principal }}; }
+}</style>
+</head>
+<body>
+{% if marca.marca_agua %}<div class="marca-agua" aria-hidden="true">{{ marca.marca_agua }}</div>{% endif %}
+
+{# ===================== MACROS ===================== #}
+
+{% macro kpis(lista, grandes=False) %}
+{% set columnas = [lista | length, 4] | min %}
+<div class="kpis kpis--{{ columnas }}{% if grandes %} kpis--grandes{% endif %}">
+  {% for k in lista %}
+  <div class="kpi">
+    <p class="kpi__etiqueta">{{ k.etiqueta }}</p>
+    <p class="kpi__valor">{{ k.valor }}</p>
+    <p class="kpi__pie">
+      {% if k.variacion is none %}{# cifra sin comparación (Meta Ads) #}
+      <span>{{ k.pie }}</span>
+      {% else %}
+      <span class="var var--{{ k.sentido }}">{{ k.variacion }}</span>
+      <span>{{ mes_anterior_corto }}: {{ k.anterior }}</span>
+      {% endif %}
+    </p>
+  </div>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro leyenda() %}
+<div class="leyenda">
+  <span class="leyenda__item"><span class="leyenda__muestra leyenda__muestra--actual"></span>{{ mes_nombre | capitalize }}</span>
+  <span class="leyenda__item"><span class="leyenda__muestra leyenda__muestra--anterior"></span>{{ mes_anterior_nombre | capitalize }}</span>
+</div>
+{% endmacro %}
+
+{% macro ranking(filas) %}
+<div class="ranking">
+  {% for f in filas %}
+  <div>
+    <div class="ranking__cabecera">
+      <span class="ranking__etiqueta">{{ f.etiqueta }}</span>
+      <span class="ranking__valor">{{ f.valor }}</span>
+    </div>
+    <div class="ranking__pista"><span class="ranking__barra{% if loop.first %} ranking__barra--destacada{% endif %}" style="width: {{ '%.1f' % f.ancho }}%"></span></div>
+  </div>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro no_disponible(s) %}
+<div class="aviso"><strong>Datos no disponibles.</strong> No hemos podido obtener los datos de esta sección este mes. Lo estamos revisando y la incluiremos en cuanto vuelvan a estar accesibles.</div>
+{% endmacro %}
+
+{# ===================== PORTADA ===================== #}
+
+<section class="portada">
+  <header class="portada__cabecera">
+    {% if logo_marca %}<img class="marca marca--logo" src="{{ logo_marca }}" alt="{{ marca.nombre }}">{% else %}<div class="marca">{{ marca.nombre_corto }}</div>{% endif %}
+    <p class="portada__ref">Informe mensual<br>{{ mes_txt }}</p>
+  </header>
+
+  <div class="portada__titulo">
+    <p class="eyebrow">Informe de resultados</p>
+    <h1>Así ha ido<br><em>{{ mes_nombre }}</em></h1>
+    {% if marca.marca_agua %}<p class="portada__aviso">{{ marca.marca_agua }}</p>{% endif %}
+  </div>
+
+  <div class="portada__barra"></div>
+
+  <div class="portada__cliente">
+    <div>
+      <p class="eyebrow eyebrow--gris">Preparado para</p>
+      <p class="portada__nombre">{{ cliente.nombre }}</p>
+      {% if web %}<p class="portada__web">{{ web }}</p>{% endif %}
+    </div>
+    {% if logo %}<img class="portada__logo" src="{{ logo }}" alt="{{ cliente.nombre }}">{% endif %}
+  </div>
+
+  {% if pie_portada %}<footer class="portada__pie">{{ pie_portada }}</footer>{% endif %}
+</section>
+
+{# ===================== SECCIONES ===================== #}
+
+{% for s in secciones %}
+<section class="seccion{% if loop.first %} seccion--primera{% endif %}">
+  {# el arranque (cabecera, cifras y primer bloque) nunca se separa entre páginas #}
+  <div class="seccion__arranque">
+  <header class="seccion__cabecera">
+    <p class="seccion__ruta"><span class="seccion__num">{{ '%02d' % loop.index }}</span> / {{ s.etiqueta }}</p>
+    <h2>{{ s.titulo }}</h2>
+  </header>
+
+  {% if s.error %}
+    {{ no_disponible(s) }}
+  </div>
+
+  {# ---------- RESUMEN ---------- #}
+  {% elif s.clave == 'resumen' %}
+    {% if s.sin_datos %}
+    <div class="aviso"><strong>Sin datos en {{ mes_nombre }}.</strong> Este mes no hay actividad registrada en ninguna de las fuentes del informe.</div>
+    {% endif %}
+    {% if s.parrafos %}
+    <div class="texto texto--intro">
+      {% for p in s.parrafos %}<p>{{ p }}</p>{% endfor %}
+    </div>
+    {% endif %}
+    {# con una sola cifra, el resumen no la repite: ya sale en su sección #}
+    {% set resumen_con_cifras = s.kpis | length > 1 or not s.parrafos %}
+    {% if resumen_con_cifras and s.kpis %}{{ kpis(s.kpis, grandes=True) }}{% endif %}
+  </div>
+    {% if s.comparativa and resumen_con_cifras %}
+    <div class="bloque">
+      <h3 class="bloque__titulo">{{ mes_nombre | capitalize }} frente a {{ mes_anterior_nombre }}</h3>
+      {{ leyenda() }}
+      <div class="comparativa">
+        {% for c in s.comparativa %}
+        <div class="comparativa__fila">
+          <span class="comparativa__etiqueta">{{ c.etiqueta }}</span>
+          <div class="comparativa__barras">
+            <span class="comparativa__barra comparativa__barra--actual" style="width: {{ '%.1f' % c.ancho_actual }}%"></span>
+            <span class="comparativa__barra comparativa__barra--anterior" style="width: {{ '%.1f' % c.ancho_anterior }}%"></span>
+          </div>
+          <div class="comparativa__valores"><strong>{{ c.valor }}</strong><span>{{ mes_anterior_corto }}: {{ c.anterior }}</span></div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+    {% if s.destacados %}
+    <div class="bloque">
+      <h3 class="bloque__titulo">Destacados del mes</h3>
+      <div class="destacados">
+        {% for d in s.destacados %}
+        <div class="destacado">
+          <p class="destacado__etiqueta">{{ d.etiqueta }}</p>
+          <p class="destacado__valor">{{ d.valor }}</p>
+          <p class="destacado__detalle">{{ d.detalle }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+  {# ---------- SEARCH CONSOLE ---------- #}
+  {% elif s.clave == 'search_console' %}
+    {{ kpis(s.kpis) }}
+    <div class="bloque">
+      <h3 class="bloque__titulo">Clics diarios desde Google</h3>
+      {{ leyenda() }}
+      <div class="grafico">{{ s.grafico | safe }}</div>
+    </div>
+  </div>
+    <div class="bloque dos-columnas">
+      <div>
+        <h3 class="bloque__titulo">Búsquedas que más clics traen</h3>
+        {{ ranking(s.consultas) }}
+      </div>
+      <div>
+        <h3 class="bloque__titulo">Páginas más visitadas desde Google</h3>
+        {{ ranking(s.paginas) }}
+      </div>
+    </div>
+
+  {# ---------- GA4 ---------- #}
+  {% elif s.clave == 'ga4' %}
+    {{ kpis(s.kpis) }}
+    <div class="bloque">
+      <h3 class="bloque__titulo">Visitas diarias a la web</h3>
+      {{ leyenda() }}
+      <div class="grafico">{{ s.grafico | safe }}</div>
+    </div>
+  </div>
+    <div class="bloque dos-columnas">
+      <div>
+        <h3 class="bloque__titulo">De dónde llegan las visitas</h3>
+        {{ ranking(s.canales) }}
+      </div>
+      <div>
+        <h3 class="bloque__titulo">Desde qué dispositivo</h3>
+        <div class="rosco rosco--compacto">
+          <div class="rosco__grafico" style="background: {{ s.rosco_fondo }}"></div>
+          <div class="rosco__leyenda">
+            {% for d in s.dispositivos %}
+            <div class="rosco__item"><span class="rosco__muestra" style="background: {{ d.color }}{% if d.color == '#E2F705' %}; border: 1px solid #232323{% endif %}"></span><strong>{{ d.cuota | porcentaje }}</strong>{{ d.etiqueta }}</div>
+            {% endfor %}
+          </div>
+        </div>
+        <h3 class="bloque__titulo bloque__titulo--separado">Páginas más vistas</h3>
+        {{ ranking(s.paginas) }}
+      </div>
+    </div>
+
+  {# ---------- GOOGLE ADS ---------- #}
+  {% elif s.clave == 'google_ads' %}
+    {% if not s.campanas %}
+      <div class="aviso"><strong>Sin datos en {{ mes_nombre }}.</strong> Este mes no hubo campañas de Google Ads con actividad.</div>
+  </div>
+    {% else %}
+      {{ kpis(s.kpis) }}
+      {# fila secundaria discreta #}
+      <div class="secundarios">
+        {% for k in s.secundarios %}
+        <p class="secundario">
+          <span class="secundario__etiqueta">{{ k.etiqueta }}</span>
+          <strong class="secundario__valor">{{ k.valor }}</strong>
+          <span class="secundario__anterior">{{ mes_anterior_corto }}: {{ k.anterior }}</span>
+        </p>
+        {% endfor %}
+      </div>
+      <div class="bloque">
+        <h3 class="bloque__titulo">Inversión diaria</h3>
+        {{ leyenda() }}
+        <div class="grafico">{{ s.grafico | safe }}</div>
+      </div>
+  </div>
+      <div class="bloque">
+        <h3 class="bloque__titulo">Inversión y resultados por campaña</h3>
+        {{ ranking(s.campanas) }}
+      </div>
+    {% endif %}
+
+  {# ---------- META ADS (v5, desde salida/<cliente>/<mes>-meta.json) ---------- #}
+  {% elif s.clave == 'meta_ads' %}
+    {% if not s.campanas %}
+      <div class="aviso"><strong>Sin datos en {{ mes_nombre }}.</strong> Este mes no hubo campañas de Meta Ads con actividad.</div>
+  </div>
+    {% else %}
+      {{ kpis(s.kpis) }}
+      <div class="secundarios">
+        {% for k in s.secundarios %}
+        <p class="secundario">
+          <span class="secundario__etiqueta">{{ k.etiqueta }}</span>
+          <strong class="secundario__valor">{{ k.valor }}</strong>
+        </p>
+        {% endfor %}
+      </div>
+      <div class="bloque">
+        <h3 class="bloque__titulo">Inversión diaria</h3>
+        <div class="grafico">{{ s.grafico | safe }}</div>
+      </div>
+  </div>
+      <div class="bloque">
+        <h3 class="bloque__titulo">Resultados por campaña</h3>
+        <table class="tabla tabla--campanas">
+          <thead>
+            <tr>
+              <th>Campaña</th>
+              <th class="num">Inversión</th>
+              <th class="num">Personas alcanzadas</th>
+              <th class="num">Clics en el enlace</th>
+              <th class="num">{{ s.tipo_resultado }}</th>
+              <th class="num">Coste por resultado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in s.campanas %}
+            <tr>
+              <td class="tabla__nombre">{{ c.nombre }}</td>
+              <td class="num">{{ c.gasto }}</td>
+              <td class="num">{{ c.alcance }}</td>
+              <td class="num">{{ c.clics }}</td>
+              <td class="num"><strong>{{ c.resultados }}</strong></td>
+              <td class="num">{{ c.coste_resultado }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <p class="nota nota--tabla">
+          {% if s.parcial %}Datos hasta el {{ s.hasta }} (mes en curso). {% endif %}Datos de Meta extraídos el {{ s.extraccion }} Una misma persona puede aparecer en varias campañas, por eso el alcance total es menor que la suma.
+        </p>
+      </div>
+    {% endif %}
+
+  {# ---------- ENLACES DE PAGO (v6, desde clientes/<cliente>-enlaces.json + GA4) ---------- #}
+  {% elif s.clave == 'enlaces' %}
+    <div class="texto texto--lectura"><p>{{ s.lectura }}</p></div>
+  </div>
+    <div class="bloque">
+      <table class="tabla tabla--enlaces">
+        <thead>
+          <tr class="tabla__grupos">
+            <th colspan="2"></th>
+            <th class="num grupo" colspan="{{ 5 if s.con_eventos else 4 }}">{{ mes_nombre | capitalize }}</th>
+            <th class="num grupo grupo--acumulado" colspan="3">Desde el alta</th>
+          </tr>
+          <tr>
+            <th>Enlace</th>
+            <th>Alta</th>
+            <th class="num">Visitas</th>
+            <th class="num">Personas</th>
+            <th class="num">Con interés</th>
+            <th class="num">Tiempo medio</th>
+            {% if s.con_eventos %}<th class="num">Conversiones</th>{% endif %}
+            <th class="num grupo--acumulado">Visitas</th>
+            <th class="num">Coste</th>
+            <th class="num">Coste por visita</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in s.filas %}
+          <tr{% if f.cero %} class="fila--cero"{% endif %}>
+            <td class="tabla__nombre">{{ f.nombre }}<span class="tabla__detalle">{{ f.detalle }}</span></td>
+            <td>{{ f.alta }}</td>
+            <td class="num"><strong>{{ f.sesiones }}</strong></td>
+            <td class="num">{{ f.usuarios }}</td>
+            <td class="num">{{ f.interaccion }}</td>
+            <td class="num">{{ f.duracion }}</td>
+            {% if s.con_eventos %}<td class="num">{{ f.eventos }}</td>{% endif %}
+            <td class="num grupo--acumulado">{{ f.acumuladas }}</td>
+            <td class="num">{{ f.coste }}</td>
+            <td class="num">{{ f.coste_visita }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          {% set t = s.total %}
+          <tr>
+            <td colspan="2">{{ t.nombre }}</td>
+            <td class="num">{{ t.sesiones }}</td>
+            <td class="num">{{ t.usuarios }}</td>
+            <td class="num">{{ t.interaccion }}</td>
+            <td class="num">{{ t.duracion }}</td>
+            {% if s.con_eventos %}<td class="num">{{ t.eventos }}</td>{% endif %}
+            <td class="num grupo--acumulado">{{ t.acumuladas }}</td>
+            <td class="num">{{ t.coste }}</td>
+            <td class="num">{{ t.coste_visita }}</td>
+          </tr>
+        </tfoot>
+      </table>
+      <p class="nota nota--tabla">Visitas que llegan a la web desde la página donde está cada enlace (datos de Google Analytics hasta el {{ s.hasta }}). "Con interés": visitas de más de 10 segundos, con más de una página o con alguna acción. Coste por visita: coste del enlace entre todas las visitas desde su alta.</p>
+    </div>
+
+  {# ---------- ACCIONES ---------- #}
+  {% elif s.clave == 'acciones' %}
+  </div>
+    {% if s.realizadas %}
+    <div class="bloque bloque--partible">
+      <h3 class="bloque__titulo">Lo que hemos hecho este mes</h3>
+      <ol class="lista lista--acciones">{% for a in s.realizadas %}<li>{{ a }}</li>{% endfor %}</ol>
+    </div>
+    {% endif %}
+    {% if s.proximos %}
+    <div class="bloque bloque--partible">
+      <h3 class="bloque__titulo">Próximos pasos</h3>
+      <ol class="lista lista--acciones">{% for a in s.proximos %}<li>{{ a }}</li>{% endfor %}</ol>
+    </div>
+    {% endif %}
+    {% if not s.realizadas and not s.proximos %}
+      <div class="aviso">Aún no hay acciones registradas para este mes.</div>
+    {% endif %}
+  {% endif %}
+</section>
+{% endfor %}
+
+</body>
+</html>

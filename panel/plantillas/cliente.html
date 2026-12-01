@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+{% block titulo %}{{ c.nombre }}{% endblock %}
+{% block contenido %}
+
+<a class="volver" href="{{ url_for('inicio', mes=mes) }}">← Todos los clientes</a>
+
+<section class="cabecera">
+  <div>
+    <p class="eyebrow">Cliente</p>
+    <h1>{{ c.nombre }} <span class="chip {{ 'chip--activo' if c.activo else 'chip--inactivo' }}">{{ 'Activo' if c.activo else 'Inactivo' }}</span></h1>
+    {% if not c.activo %}{# motivo y fecha del cambio #}
+    <p class="estado-inactivo">No entra en la generación del día 3{% if c.fecha_estado | fecha_es %}, desde el {{ c.fecha_estado | fecha_es }}{% endif %}.{% if c.motivo_inactivo %} Motivo: <strong>{{ c.motivo_inactivo }}</strong>.{% endif %} Puedes generar su informe a mano.</p>
+    {% endif %}
+  </div>
+  <form class="selector-mes" method="get">
+    <label for="mes">Mes del informe</label>
+    <input type="month" id="mes" name="mes" value="{{ mes }}" onchange="this.form.submit()">
+    <input type="hidden" name="pestana" value="{{ pestana }}">
+  </form>
+</section>
+
+{# pestañas de la ficha #}
+<nav class="pestanas" aria-label="Secciones de la ficha">
+  <a href="{{ url_for('ficha', cliente_id=c.id, mes=mes) }}" {% if pestana == 'informe' %}aria-current="page"{% endif %}>Informe</a>
+  <a href="{{ url_for('ficha', cliente_id=c.id, mes=mes, pestana='enlaces') }}" {% if pestana == 'enlaces' %}aria-current="page"{% endif %}>Enlaces de pago{% if enlaces %}<span class="contador">{{ enlaces | length }}</span>{% endif %}</a>
+</nav>
+
+{% if pestana == 'enlaces' %}
+{# ==================== PESTAÑA ENLACES DE PAGO ==================== #}
+{% set editando = formulario.original_dominio %}
+<div class="apilado">
+    <section class="panel">
+      <h2 class="panel__titulo"><span class="num">01</span> Enlaces de pago</h2>
+      {% if error_archivo %}
+        <div class="aviso aviso--error">
+          El archivo de enlaces tiene errores y no se puede usar hasta corregirlo a mano (clientes/{{ c.id }}-enlaces.json):
+          <ul class="lista-errores">{% for e in error_archivo %}<li>{{ e }}</li>{% endfor %}</ul>
+        </div>
+      {% elif not enlaces %}
+        <p class="texto-suave">Este cliente no tiene enlaces de pago. Mientras no tenga ninguno, la sección no sale en el informe.</p>
+      {% else %}
+        <div class="tabla-panel-envoltura">
+          <table class="tabla-panel">
+            <thead>
+              <tr><th>Dominio</th><th>Destino</th><th>Alta</th><th class="cifra">Coste</th><th>Notas</th><th></th></tr>
+            </thead>
+            <tbody>
+              {% for e in enlaces %}
+              <tr{% if editando and e.dominio == formulario.original_dominio and e.url_destino == formulario.original_destino %} class="editando"{% endif %}>
+                <td><strong>{{ e.dominio }}</strong>{% if e.url_origen %}<a class="url" href="{{ e.url_origen }}" target="_blank" rel="noopener">{{ e.url_origen }}</a>{% endif %}</td>
+                <td><span class="url">{{ e.url_destino }}</span></td>
+                <td>{{ e.fecha_alta }}</td>
+                <td class="cifra">{{ 'Gratis' if not e.coste else ('%.2f' % e.coste).replace('.', ',') ~ ' €' }}</td>
+                <td class="notas">{{ e.notas }}</td>
+                <td>
+                  <div class="acciones-fila">
+                    <a class="boton boton--borde boton--mini" href="{{ url_for('ficha', cliente_id=c.id, mes=mes, pestana='enlaces', editar=loop.index0) }}#formulario-enlace">Editar</a>
+                    <form method="post" action="{{ url_for('quitar_enlace', cliente_id=c.id) }}" onsubmit="return confirm('¿Quitar el enlace de {{ e.dominio }}?');">
+                      <input type="hidden" name="mes" value="{{ mes }}">
+                      <input type="hidden" name="dominio" value="{{ e.dominio }}">
+                      <input type="hidden" name="url_destino" value="{{ e.url_destino }}">
+                      <button class="boton boton--peligro boton--mini" type="submit">Quitar</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="panel" id="formulario-enlace">
+      <h2 class="panel__titulo">{{ 'Editar enlace' if editando else 'Añadir enlace' }}</h2>
+      {% if errores %}
+        <div class="aviso aviso--error"><ul class="lista-errores">{% for e in errores %}<li>{{ e }}</li>{% endfor %}</ul></div>
+      {% endif %}
+      <form method="post" action="{{ url_for('guardar_enlace', cliente_id=c.id) }}" class="formulario">
+        <input type="hidden" name="mes" value="{{ mes }}">
+        <input type="hidden" name="pestana" value="enlaces">
+        <input type="hidden" name="original_dominio" value="{{ formulario.original_dominio or '' }}">
+        <input type="hidden" name="original_destino" value="{{ formulario.original_destino or '' }}">
+        <div class="rejilla-form">
+        <label><span>Dominio donde está el enlace <span class="obligatorio">*</span></span>
+          <span class="ayuda">Solo el dominio, por ejemplo periodico.com.</span>
+          <input type="text" name="dominio" value="{{ formulario.dominio or '' }}" required placeholder="periodico.com">
+        </label>
+        <label>Página exacta donde está el enlace
+          <span class="ayuda">Opcional. Debe ser de ese dominio.</span>
+          <input type="url" name="url_origen" value="{{ formulario.url_origen or '' }}" placeholder="https://periodico.com/articulo">
+        </label>
+        <label><span>Página de destino en la web del cliente <span class="obligatorio">*</span></span>
+          <span class="ayuda">Debe ser de {{ c.web or 'la web del cliente' }}.</span>
+          <input type="url" name="url_destino" value="{{ formulario.url_destino or '' }}" required placeholder="{{ c.web or 'https://' }}">
+        </label>
+          <label><span>Fecha de alta <span class="obligatorio">*</span></span>
+            <span class="ayuda">Día en que se publicó el enlace.</span>
+            <input type="date" name="fecha_alta" value="{{ formulario.fecha_alta or hoy }}" max="{{ hoy }}" required>
+          </label>
+          <label>Coste (€)
+            <span class="ayuda">0 si es gratuito.</span>
+            <input type="text" name="coste" value="{{ formulario.coste if formulario.coste is not none and formulario.coste != '' else 0 }}" inputmode="decimal">
+          </label>
+        <label class="ancho">Notas
+          <textarea name="notas" rows="3" maxlength="500">{{ formulario.notas or '' }}</textarea>
+        </label>
+        </div>
+        <div class="botones">
+          <button class="boton boton--negro" type="submit">{{ 'Guardar cambios' if editando else 'Añadir enlace' }}</button>
+          {% if editando %}<a class="boton boton--borde" href="{{ url_for('ficha', cliente_id=c.id, mes=mes, pestana='enlaces') }}">Cancelar</a>{% endif %}
+        </div>
+      </form>
+    </section>
+</div>
+
+{% else %}
+{# ==================== PESTAÑA INFORME (igual que cliente.html) ==================== #}
+<div class="columnas">
+
+  <!-- ============ COLUMNA PRINCIPAL ============ -->
+  <div class="columnas__principal">
+
+    <section class="panel">
+      <h2 class="panel__titulo"><span class="num">01</span> Informe de {{ nombre_mes(mes) | lower }}</h2>
+      {% set informe_mes = informes | selectattr('mes', 'equalto', mes) | first %}
+      <div class="estado-informe">
+        {% if tarea and tarea.mes == mes and tarea.estado in ('en cola', 'generando') %}
+          <p class="cargando">{{ tarea.mensaje }} Tarda alrededor de un minuto.</p>
+        {% elif tarea and tarea.mes == mes and tarea.estado == 'error' %}
+          <p class="texto-error">{{ tarea.mensaje }}</p>
+        {% elif informe_mes %}
+          <p>Generado el {{ informe_mes.fecha }}.</p>
+        {% else %}
+          <p class="texto-suave">Todavía no hay informe de este mes.</p>
+        {% endif %}
+      </div>
+      <div class="botones">
+        <form method="post" action="{{ url_for('generar_cliente', cliente_id=c.id) }}">
+          <input type="hidden" name="mes" value="{{ mes }}">
+          <button class="boton boton--lima" type="submit">{{ 'Regenerar PDF' if informe_mes else 'Generar informe ahora' }}</button>
+        </form>
+        {% if informe_mes %}
+          <a class="boton boton--negro" href="{{ url_for('ver_pdf', cliente_id=c.id, mes=mes) }}" target="_blank">Ver PDF</a>
+          <a class="boton boton--borde" href="{{ url_for('ver_pdf', cliente_id=c.id, mes=mes, descargar=1) }}">Descargar</a>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel__titulo"><span class="num">02</span> Contenido del informe</h2>
+      <form method="post" action="{{ url_for('guardar_acciones', cliente_id=c.id) }}" class="formulario">
+        <input type="hidden" name="mes" value="{{ mes }}">
+
+        <label>Resumen del mes
+          <span class="ayuda">Lo escribe Claude al generar el informe. Puedes corregirlo aquí. Si lo dejas vacío, Claude escribirá uno nuevo.</span>
+          <textarea name="resumen" rows="5" placeholder="Se escribirá automáticamente al generar el informe.">{{ texto_resumen }}</textarea>
+        </label>
+
+        <label>Lo que hemos hecho este mes
+          <span class="ayuda">Una acción por línea. Frases cortas y claras.</span>
+          <textarea name="realizadas" rows="6" placeholder="Optimizados los títulos de las páginas de servicios&#10;Nueva página de contacto con formulario">{{ acciones.realizadas | join('\n') }}</textarea>
+        </label>
+
+        <label>Próximos pasos
+          <span class="ayuda">Una por línea. Opcional.</span>
+          <textarea name="proximos" rows="4" placeholder="Preparar la campaña de Navidad">{{ acciones.proximos | join('\n') }}</textarea>
+        </label>
+
+        <div class="botones">
+          <button class="boton boton--negro" type="submit">Guardar</button>
+          <button class="boton boton--lima" type="submit" name="y_generar" value="1">Guardar y generar PDF</button>
+          <button class="boton boton--borde" type="submit" name="y_generar" value="nuevo_resumen">Guardar y pedir resumen nuevo a Claude</button>
+        </div>
+      </form>
+    </section>
+
+  </div>
+
+  <!-- ============ COLUMNA LATERAL ============ -->
+  <aside class="columnas__lateral">
+
+    <section class="panel">
+      <h2 class="panel__titulo">Datos del cliente</h2>
+      <form method="post" action="{{ url_for('guardar_datos', cliente_id=c.id) }}" class="formulario">
+        <input type="hidden" name="mes" value="{{ mes }}">
+        <label>Nombre <input type="text" name="nombre" value="{{ c.nombre }}" required></label>
+        <label class="casilla"><input type="checkbox" name="activo" {% if c.activo %}checked{% endif %}> Activo (entra en la generación mensual)</label>
+        <label>Motivo si está inactivo
+          <span class="ayuda">Opcional. Por ejemplo: sin datos o pausado por el cliente.</span>
+          <input type="text" name="motivo_inactivo" value="{{ c.motivo_inactivo or '' }}" maxlength="120" list="motivos-ficha">
+          <datalist id="motivos-ficha"><option value="sin datos"><option value="pausado por el cliente"><option value="sin campañas activas"><option value="pendiente de configurar"></datalist>
+        </label>
+        <label>Web <input type="url" name="web" value="{{ c.web or '' }}" placeholder="https://"></label>
+        <label>Propiedad de Search Console
+          <span class="ayuda">Exacta: sc-domain:dominio.com o https://dominio.com/</span>
+          <input type="text" name="search_console" value="{{ c.search_console or '' }}">
+        </label>
+        <label>ID de propiedad de GA4
+          <span class="ayuda">Solo el número (no el de la cuenta).</span>
+          <input type="text" name="ga4_property_id" value="{{ c.ga4_property_id or '' }}" inputmode="numeric">
+        </label>
+        <label>ID de cliente de Google Ads
+          <span class="ayuda">Vacío si no tiene. Formato 123-456-7890.</span>
+          <input type="text" name="google_ads_customer_id" value="{{ c.google_ads_customer_id or '' }}">
+        </label>
+        <fieldset>
+          <legend>Trato en el resumen</legend>
+          <label class="casilla"><input type="radio" name="tratamiento" value="tu" {% if c.tratamiento != 'usted' %}checked{% endif %}> Tú</label>
+          <label class="casilla"><input type="radio" name="tratamiento" value="usted" {% if c.tratamiento == 'usted' %}checked{% endif %}> Usted</label>
+        </fieldset>
+        <fieldset>
+          <legend>Secciones del informe</legend>
+          {% set nombres = {'resumen': 'Resumen', 'search_console': 'Search Console', 'ga4': 'Analítica web (GA4)', 'google_ads': 'Google Ads'} %}
+          {% for s in secciones %}
+            <label class="casilla"><input type="checkbox" name="seccion_{{ s }}" {% if s in (c.secciones or secciones) %}checked{% endif %}> {{ nombres[s] }}</label>
+          {% endfor %}
+        </fieldset>
+        <button class="boton boton--negro" type="submit">Guardar datos</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel__titulo">Logo</h2>
+      {% if tiene_logo %}
+        <div class="logo-vista"><img src="{{ url_for('ver_logo', cliente_id=c.id) }}?v={{ range(1000) | random }}" alt="Logo de {{ c.nombre }}"></div>
+      {% else %}
+        <p class="texto-suave">Sin logo. En la portada solo saldrá el nombre.</p>
+      {% endif %}
+      <form method="post" action="{{ url_for('subir_logo', cliente_id=c.id) }}" enctype="multipart/form-data" class="formulario">
+        <input type="hidden" name="mes" value="{{ mes }}">
+        <input type="file" name="logo" accept=".png,.jpg,.jpeg,.svg,.webp" required>
+        <button class="boton boton--borde" type="submit">{{ 'Cambiar logo' if tiene_logo else 'Subir logo' }}</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel__titulo">Informes anteriores</h2>
+      {% if informes %}
+        <ul class="historial">
+          {% for i in informes %}
+            <li><a href="{{ url_for('ver_pdf', cliente_id=c.id, mes=i.mes) }}" target="_blank">{{ i.nombre }}</a><span>{{ i.fecha }}</span></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="texto-suave">Aún no hay informes.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel panel--peligro">
+      <h2 class="panel__titulo">Borrar cliente</h2>
+      <p class="texto-suave">Se borran su ficha y su logo. Los PDFs y las acciones se conservan.</p>
+      <form method="post" action="{{ url_for('borrar_cliente', cliente_id=c.id) }}" class="formulario">
+        <label>Escribe <strong>{{ c.id }}</strong> para confirmar
+          <input type="text" name="confirmacion" autocomplete="off">
+        </label>
+        <button class="boton boton--peligro" type="submit">Borrar cliente</button>
+      </form>
+    </section>
+
+  </aside>
+</div>
+{% endif %}
+
+{% endblock %}

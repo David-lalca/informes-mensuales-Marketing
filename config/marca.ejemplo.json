@@ -1,0 +1,29 @@
+{
+  "nombre": "Mi Agencia",
+  "nombre_corto": "MA",
+  "producto": "Informes",
+  "descripcion": "Marketing digital",
+  "ubicacion": "Ciudad, Provincia",
+  "logo": "",
+  "pie_portada": "{nombre} · {descripcion} · {ubicacion}",
+  "pie_pagina": "{nombre} · {cliente} · {mes}",
+  "marca_agua": "",
+  "colores": {
+    "principal": "#1F2933",
+    "acento": "#7DD3FC",
+    "fondo": "#FFFFFF",
+    "fondo_suave": "#F4F6F8",
+    "texto_suave": "#8A939C",
+    "linea": "#E3E7EB"
+  },
+  "fuentes": {
+    "titulos": "Lora",
+    "texto": "Inter",
+    "etiquetas": "Roboto Condensed",
+    "google_fonts": true
+  },
+  "resumen": {
+    "presentacion": "Formas parte del equipo de {nombre}, una agencia de {descripcion} en {ubicacion}.",
+    "tono": "cercano, claro, humano. Un toque de humor suave si encaja, nunca a costa del cliente"
+  }
+}

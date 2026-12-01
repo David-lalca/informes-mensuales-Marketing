@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block titulo %}Clientes{% endblock %}
+{% block contenido %}
+{# interruptor Activo en cada tarjeta, motivo y fecha, orden con inactivos al final y "Generar informe ahora" #}
+
+<section class="cabecera">
+  <div>
+    <p class="eyebrow">Informes mensuales</p>
+    <h1>Clientes</h1>
+  </div>
+  <div class="cabecera__acciones">
+    <form class="selector-mes" method="get">
+      <label for="mes">Mes del informe</label>
+      <input type="month" id="mes" name="mes" value="{{ mes }}" onchange="this.form.submit()">
+      <input type="hidden" name="orden" value="{{ orden }}">
+    </form>
+    <form method="post" action="{{ url_for('generar_todos') }}">
+      <input type="hidden" name="mes" value="{{ mes }}">
+      <button class="boton boton--lima" type="submit">Generar activos ({{ n_activos }}, {{ nombre_mes(mes) | lower }})</button>
+    </form>
+  </div>
+</section>
+
+<nav class="orden" aria-label="Orden de la lista">
+  <span>Ordenar:</span>
+  <a href="{{ url_for('inicio', mes=mes) }}" {% if orden == 'activos' %}aria-current="true"{% endif %}>Inactivos al final</a>
+  <a href="{{ url_for('inicio', mes=mes, orden='nombre') }}" {% if orden == 'nombre' %}aria-current="true"{% endif %}>Por nombre</a>
+</nav>
+
+<datalist id="motivos">
+  {% for m in motivos %}<option value="{{ m }}">{% endfor %}
+</datalist>
+
+<section class="rejilla">
+  {% for c in clientes %}
+  <article class="tarjeta{% if not c.activo %} tarjeta--inactiva{% endif %}">
+    <header class="tarjeta__cabecera">
+      <h2><a href="{{ url_for('ficha', cliente_id=c.id, mes=mes) }}">{{ c.nombre }}</a></h2>
+      <span class="chip {{ 'chip--activo' if c.activo else 'chip--inactivo' }}">{{ 'Activo' if c.activo else 'Inactivo' }}</span>
+    </header>
+
+    <form class="interruptor" method="post" action="{{ url_for('cambiar_activo', cliente_id=c.id) }}"
+          data-nombre="{{ c.nombre }}" data-activo="{{ '1' if c.activo else '0' }}">
+      <input type="hidden" name="mes" value="{{ mes }}">
+      <input type="hidden" name="orden" value="{{ orden if orden == 'nombre' else '' }}">
+      <input type="hidden" name="activo" value="{{ '0' if c.activo else '1' }}">
+      <button class="interruptor__boton" type="submit" role="switch" aria-checked="{{ 'true' if c.activo else 'false' }}"
+              title="{{ 'Desactivar: no entrará en la generación del día 3' if c.activo else 'Activar: entrará en la generación del día 3' }}">
+        <span class="interruptor__pista"><span class="interruptor__bola"></span></span>
+        <span class="interruptor__texto">Activo</span>
+      </button>
+      {% if c.activo %}
+      <input class="interruptor__motivo" type="text" name="motivo" list="motivos" maxlength="120"
+             placeholder="Motivo (opcional)" aria-label="Motivo para desactivar {{ c.nombre }}">
+      {% endif %}
+    </form>
+
+    {% if not c.activo %}
+    <p class="estado-inactivo">
+      No entra en la generación del día 3{% if c.fecha_estado | fecha_es %}, desde el {{ c.fecha_estado | fecha_es }}{% endif %}.
+      {% if c.motivo_inactivo %}<br>Motivo: <strong>{{ c.motivo_inactivo }}</strong>{% endif %}
+    </p>
+    {% endif %}
+
+    <div class="chips">
+      {% for m in c.modulos %}<span class="chip">{{ m }}</span>{% else %}<span class="chip chip--aviso">Sin fuentes configuradas</span>{% endfor %}
+    </div>
+
+    <dl class="datos">
+      <div><dt>Acciones del mes</dt><dd>{{ c.acciones.realizadas | length }} hechas · {{ c.acciones.proximos | length }} próximas</dd></div>
+      <div><dt>Informe</dt><dd>
+        {% if c.tarea and c.tarea.mes == mes and c.tarea.estado in ('en cola', 'generando') %}
+          <span class="cargando">{{ c.tarea.mensaje }}</span>
+        {% elif c.tarea and c.tarea.mes == mes and c.tarea.estado == 'error' %}
+          <span class="texto-error">Falló al generar</span>
+        {% elif c.informe_mes %}
+          Generado el {{ c.informe_mes.fecha }}
+        {% else %}
+          Sin generar
+        {% endif %}
+      </dd></div>
+    </dl>
+
+    <footer class="tarjeta__pie">
+      <a class="boton boton--negro" href="{{ url_for('ficha', cliente_id=c.id, mes=mes) }}">Abrir</a>
+      <form method="post" action="{{ url_for('generar_ahora', cliente_id=c.id) }}">
+        <input type="hidden" name="mes" value="{{ mes }}">
+        <input type="hidden" name="orden" value="{{ orden if orden == 'nombre' else '' }}">
+        <button class="boton boton--borde" type="submit"
+                {% if c.tarea and c.tarea.estado in ('en cola', 'generando') %}disabled{% endif %}>Generar informe ahora</button>
+      </form>
+      {% if c.informe_mes %}
+        <a class="boton boton--borde" href="{{ url_for('ver_pdf', cliente_id=c.id, mes=mes) }}" target="_blank">Ver PDF</a>
+      {% endif %}
+    </footer>
+  </article>
+  {% endfor %}
+
+  <article class="tarjeta tarjeta--nueva">
+    <h2>Nuevo cliente</h2>
+    <form method="post" action="{{ url_for('nuevo_cliente') }}" class="formulario">
+      <label>Nombre del cliente
+        <input type="text" name="nombre" placeholder="Ej. Bodegas Ochoa" required>
+      </label>
+      <button class="boton boton--negro" type="submit">Crear cliente</button>
+    </form>
+  </article>
+</section>
+
+<script>
+  // Al desactivar, confirma antes de enviar (el motivo es opcional)
+  document.querySelectorAll("form.interruptor").forEach(function (form) {
+    form.addEventListener("submit", function (evento) {
+      if (form.dataset.activo !== "1") return;
+      var motivo = form.querySelector(".interruptor__motivo");
+      var texto = "¿Desactivar " + form.dataset.nombre + "? No entrará en la generación del día 3"
+        + (motivo && motivo.value.trim() ? " (motivo: " + motivo.value.trim() + ")." : ".");
+      if (!window.confirm(texto)) evento.preventDefault();
+    });
+  });
+</script>
+
+{% endblock %}

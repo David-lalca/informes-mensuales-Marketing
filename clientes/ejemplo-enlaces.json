@@ -1,0 +1,10 @@
+[
+  {
+    "dominio": "blog.example.org",
+    "url_origen": "https://blog.example.org/guia-de-regalos/",
+    "url_destino": "https://www.example.com/productos/",
+    "fecha_alta": "2026-06-01",
+    "coste": 60.0,
+    "notas": "Enlace de ejemplo, datos inventados"
+  }
+]
