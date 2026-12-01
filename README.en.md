@@ -62,6 +62,8 @@ Chromium is installed inside `.venv` so the scheduled task can find it too.
 
 ## Configure
 
+**Step-by-step guide (in Spanish):** [docs/guia-configuracion.md](docs/guia-configuracion.md) explains how to get each credential (Google Cloud, Google Ads, Meta, Anthropic) and which `.env` variable to fill in.
+
 1. **Secrets:** copy `.env.example` to `.env` and fill it in. Keep the Google JSON files outside the repository and put their paths in `.env`.
 2. **Google Ads token:** `.venv\Scripts\python.exe src\generar_refresh_token.py --mcc 123-456-7890` (opens the browser; the token is saved to `.env` without being displayed).
 3. **Branding:** copy `config/marca.ejemplo.json` to `config/marca.json` and change name, texts, colors, fonts and logo.

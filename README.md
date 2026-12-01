@@ -60,6 +60,8 @@ Chromium se instala dentro de `.venv` para que también lo encuentre la tarea pr
 
 ## Configuración
 
+**Guía paso a paso:** [docs/guia-configuracion.md](docs/guia-configuracion.md) explica cómo obtener cada credencial (Google Cloud, Google Ads, Meta, Anthropic) y qué variable de `.env` rellenar.
+
 1. **Secretos**: copia `.env.example` como `.env` y rellénalo. Guarda los archivos JSON de Google **fuera del repositorio** y pon sus rutas en `.env`.
 2. **Token de Google Ads**: `.venv\Scripts\python.exe src\generar_refresh_token.py --mcc 123-456-7890` (abre el navegador; el token se guarda en `.env` sin mostrarse).
 3. **Marca**: copia `config/marca.ejemplo.json` como `config/marca.json` y cambia nombre, textos, colores, fuentes y logo (ver abajo).

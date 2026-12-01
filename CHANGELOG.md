@@ -2,6 +2,11 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Las versiones siguen [SemVer](https://semver.org/lang/es/) y se marcan con etiquetas de git (`v1.0.0`).
 
+## [1.0.2] - 2026-12-01
+
+### Añadido
+- Guía de configuración paso a paso (`docs/guia-configuracion.md`): Search Console y GA4, Google Ads, Meta Ads, Anthropic, automatización, problemas frecuentes y tabla de variables de `.env`. Enlazada desde `README.md` y `README.en.md`.
+
 ## [1.0.1] - 2026-12-01
 
 ### Añadido
